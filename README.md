@@ -1,198 +1,202 @@
+<div align="center">
+
 # Xray Panel
 
-Этот репозиторий содержит **только собранные артефакты** релизов. Исходный код сюда не публикуется.
+**Веб-панель для Xray-core на Linux-сервере, OpenWrt и роутерах с Entware**
 
-- Актуальный релиз: https://github.com/sadus174/xray-panel/releases/latest
-- Скачивание файла: `https://github.com/sadus174/xray-panel/releases/latest/download/<artifact>`
-- Полный мануал: https://github.com/sadus174/xray-panel/releases/latest/download/README.md
+[![Релиз](https://img.shields.io/github/v/release/sadus174/xray-panel?label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7)](https://github.com/sadus174/xray-panel/releases/latest)
+[![Загрузки](https://img.shields.io/github/downloads/sadus174/xray-panel/total?label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8)](https://github.com/sadus174/xray-panel/releases)
 
-Токен для установки и обновления не нужен.
+[Установка](#установка) · [Первые шаги](#первые-шаги) · [Обновление](#обновление) · [Удаление](#удаление) · [Если что-то не работает](#если-что-то-не-работает) · [Полный мануал](https://github.com/sadus174/xray-panel/releases/latest/download/README.md)
 
-## Поддерживаемые архитектуры
+</div>
 
-Установщики сами определяют архитектуру по `uname -m` (на MIPS ещё и endianness) и скачивают нужные бинарники.
+---
 
-| Архитектура | `uname -m` | Типичные устройства | Бандл `latest` | Панель | Xray |
-|---|---|---|---|---|---|
-| `amd64` | `x86_64`, `amd64` | ПК, серверы, мини-ПК | `xray-panel-amd64.tar.gz` | `xray-panel-linux-amd64` | `xray-linux-amd64` |
-| `arm64` | `aarch64`, `arm64` | Raspberry Pi 3/4/5 (64-bit), Banana Pi BPI-R4, Keenetic Giga / Ultra | `xray-panel-arm64.tar.gz` | `xray-panel-linux-arm64` | `xray-linux-arm64` |
-| `armv7` | `armv7l`, `armv7`, `armhf` | Raspberry Pi 2 / Zero 2 W в 32-bit, часть роутеров | `xray-panel-armv7.tar.gz` | `xray-panel-linux-armv7` | `xray-linux-armv7` |
-| `mips` | `mips` (big-endian) | редкие big-endian MIPS-роутеры | `xray-panel-mips.tar.gz` | `xray-panel-linux-mips` | `xray-linux-mips` |
-| `mipsle` | `mipsel`, `mipsle`, часто просто `mips` | Keenetic Hopper KN-3810 и другие little-endian MIPS | `xray-panel-mipsle.tar.gz` | `xray-panel-linux-mipsle` | `xray-linux-mipsle` |
+Один бинарник со встроенным веб-интерфейсом: добавляете подписку, выбираете сервер и правила — панель настраивает и запускает Xray сама.
 
-На Linux MIPS `uname -m` часто возвращает `mips` и для little-endian, и для big-endian. Установщик выбирает `mips` или `mipsle` сам. Если ставите вручную, проверьте endianness:
+| | |
+|---|---|
+| **Подписки** | VLESS и VMess, готовые JSON-конфиги Xray, балансиры |
+| **Выбор сервера** | вручную, самый быстрый или резерв по списку |
+| **Маршрутизация** | профили правил и отдельные политики для устройств |
+| **DNS** | встроенный DNS-over-HTTPS |
+| **Шлюз для сети** | прозрачный перехват трафика устройств в LAN (IPv4) |
+| **Интерфейс** | русский и английский, светлая и тёмная тема, удобен с телефона |
 
-```sh
-uname -m
-dd if=/bin/busybox bs=1 skip=5 count=1 2>/dev/null | od -An -tx1
-# 01 = mipsle (little-endian), 02 = mips (big-endian)
+## Установка
+
+Выберите свою систему и выполните одну команду. Архитектуру установщик определит сам, токен не нужен.
+
+### Linux-сервер или ПК
+
+Debian, Ubuntu, Fedora, RHEL, Alpine:
+
+```bash
+curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install.sh -o install.sh && sudo bash install.sh
 ```
 
-macOS и Windows нативно не поддерживаются.
+Служба с автозапуском создаётся при наличии systemd. Без него (например, в Alpine, где сначала нужен `bash`) установщик только ставит бинарники и подсказывает команду запуска.
 
-## Какой установщик запускать
+### Keenetic и другие устройства с Entware
 
-| Платформа | Установщик | Команда |
+Сначала в веб-интерфейсе Keenetic включите **поддержку OPKG** и компонент **«Модули ядра подсистемы Netfilter»**, затем перезагрузите роутер. После этого в консоли Entware под `root`:
+
+```sh
+curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_entware.sh -o install_entware.sh && sh install_entware.sh
+```
+
+### OpenWrt
+
+```sh
+curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_openwrt.sh -o install_openwrt.sh && sh install_openwrt.sh
+```
+
+Нужно около 50 МБ свободного места. Вместе с панелью ставится приложение LuCI: **Services → Xray Panel**.
+
+> [!IMPORTANT]
+> На штатном OpenWrt используйте `install_openwrt.sh`, а не `install_entware.sh`.
+
+<details>
+<summary><b>Какие устройства поддерживаются</b></summary>
+
+| Архитектура | `uname -m` | Типичные устройства |
 |---|---|---|
-| Debian / Ubuntu / Fedora / RHEL / Alpine | `install.sh` | см. ниже |
-| KeeneticOS + Entware, другие устройства с Entware | `install_entware.sh` | см. ниже |
-| Native OpenWrt (`apk` / `opkg`) | `install_openwrt.sh` | см. ниже |
+| `amd64` | `x86_64` | ПК, серверы, мини-ПК |
+| `arm64` | `aarch64` | Raspberry Pi 3/4/5 (64-bit), Banana Pi BPI-R4, Keenetic Giga / Ultra |
+| `armv7` | `armv7l`, `armhf` | Raspberry Pi 2 / Zero 2 W в 32-bit, часть роутеров |
+| `mips` | `mips` | редкие big-endian MIPS-роутеры |
+| `mipsle` | `mipsel`, часто просто `mips` | Keenetic Hopper KN-3810 и другие little-endian MIPS |
 
-Не используйте `install_entware.sh` на native OpenWrt, если `/opt` не является корнем Entware.
+macOS и Windows не поддерживаются — используйте виртуальную машину с Linux.
 
-### Linux (amd64, arm64, armv7)
+Прозрачный шлюз работает только при поддержке TPROXY в ядре. Без неё панель всё равно работает как прокси и DNS-over-HTTPS.
+
+</details>
+
+## Первые шаги
+
+Откройте в браузере `http://<IP-устройства>:8080`.
+
+1. Задайте пароль (или нажмите «Продолжить без пароля»).
+2. Добавьте подписку или ссылку на сервер.
+3. **Сеть → DNS** — проверьте DNS-сервер и порт.
+4. **Правила** — выберите профиль и нажмите «Применить маршрутизацию».
+5. **Серверы** — подключитесь.
+
+**Чтобы через VPN ходила вся домашняя сеть:**
+
+6. **Сеть → Шлюз** — включите шлюз и выберите LAN-интерфейсы; в **Сеть → DNS** включите перехват DNS.
+7. Нажмите «Применить», проверьте связь и нажмите «Оставить». Если не подтвердить за 60 секунд, вернутся прежние настройки.
+8. **Серверы → Выбор и резерв** — включите восстановление подключения, чтобы VPN поднимался после перезагрузки.
+
+> [!WARNING]
+> Не открывайте порты панели, прокси и DNS в интернет.
+
+## Обновление
+
+Проще всего — кнопкой в интерфейсе (**Система → Обслуживание**): она обновляет панель. Из консоли обновляются и панель, и Xray:
+
+| Система | Команда |
+|---|---|
+| Linux | `sudo xray-panel update` |
+| Keenetic / Entware | `/opt/bin/xray-panel update` |
+| OpenWrt | `/usr/bin/xray-panel update` |
+
+После обновления переподключите VPN в интерфейсе. Повторный запуск установщика обновляет всё целиком, включая службы и LuCI.
+
+## Удаление
+
+Удаляются панель, Xray, настройки и правила; общие системные пакеты остаются.
+
+**Keenetic / Entware:**
+
+```sh
+curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_entware.sh -o install_entware.sh && sh install_entware.sh uninstall
+```
+
+**OpenWrt:**
+
+```sh
+curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_openwrt.sh -o install_openwrt.sh && sh install_openwrt.sh uninstall
+```
+
+<details>
+<summary><b>Linux: удаление вручную</b></summary>
+
+У `install.sh` нет команды удаления. Сначала выключите в интерфейсе full tunnel и шлюз, затем:
 
 ```bash
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install.sh -o install.sh
-sudo bash install.sh
+sudo systemctl disable --now xray-panel
+sudo rm -f /etc/systemd/system/xray-panel.service /usr/local/bin/xray-panel /usr/local/bin/xray
+sudo rm -f /etc/systemd/networkd.conf.d/50-xray-panel-tproxy.conf
+sudo rm -rf /etc/xray-panel /var/lib/xray-panel
+sudo systemctl daemon-reload
 ```
 
-Обновление:
+Если `/usr/local/bin/xray` нужен вам для чего-то ещё, не удаляйте его.
+
+</details>
+
+## Если что-то не работает
+
+<details>
+<summary><b>Забыт пароль от панели</b></summary>
 
 ```bash
-sudo xray-panel update
+sudo xray-panel auth reset
 ```
 
-### Keenetic / Entware (обычно arm64 или mipsle)
-
-В веб-интерфейсе Keenetic включите OPKG/Entware и компонент **«Модули ядра подсистемы Netfilter»**, затем перезагрузите роутер.
+На Keenetic / Entware:
 
 ```sh
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_entware.sh -o install_entware.sh
-sh install_entware.sh
+CONFIG_DIR=/opt/etc/xray-panel /opt/bin/xray-panel auth reset
 ```
 
-Обновление:
+На OpenWrt — `xray-panel auth reset` без `sudo`.
 
-```sh
-/opt/bin/xray-panel update
-```
+</details>
 
-### OpenWrt (обычно arm64, armv7, mips, mipsle)
+<details>
+<summary><b>Не поднимается DNS на порту 5353</b></summary>
 
-```sh
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_openwrt.sh -o install_openwrt.sh
-sh install_openwrt.sh
-```
+Порт часто занят mDNS/Avahi. Укажите `5354` в **Сеть → DNS**.
 
-Обновление:
+</details>
 
-```sh
-/usr/bin/xray-panel update
-```
+<details>
+<summary><b>Шлюз не включается, ошибка про TPROXY</b></summary>
 
-## Команды по архитектурам
+Не загружен модуль ядра. На Keenetic установите компонент Netfilter и перезагрузите роутер, на OpenWrt проверьте пакет `kmod-nft-tproxy`.
 
-Ниже — ручное скачивание бандла и бинарников. Для обычной установки достаточно установщика из раздела выше: он сам выберет архитектуру.
+</details>
 
-Базовый URL:
+<details>
+<summary><b><code>ELF: not found</code> на MIPS-роутере</b></summary>
+
+Установлен бинарник не с тем порядком байтов (big-endian вместо little-endian). Запустите установщик заново — он выберет нужный.
+
+</details>
+
+<details>
+<summary><b>Где смотреть журнал</b></summary>
+
+В интерфейсе — **Система → Журнал**. Из консоли:
+
+| Система | Команда |
+|---|---|
+| Linux | `journalctl -u xray-panel` |
+| Keenetic / Entware | `tail -n 100 /opt/var/lib/xray-panel/panel.log` |
+| OpenWrt | `logread \| grep xray-panel` |
+
+</details>
+
+## О репозитории
+
+Здесь только собранные релизы, исходный код не публикуется. Все файлы — на странице [последнего релиза](https://github.com/sadus174/xray-panel/releases/latest); прямая ссылка на любой из них:
 
 ```text
-https://github.com/sadus174/xray-panel/releases/latest/download
+https://github.com/sadus174/xray-panel/releases/latest/download/<файл>
 ```
 
-### amd64
-
-```bash
-uname -m   # ожидается x86_64 или amd64
-
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-amd64.tar.gz
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-linux-amd64
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-linux-amd64
-
-# Linux-сервер / ПК
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install.sh -o install.sh
-sudo bash install.sh
-```
-
-### arm64
-
-```bash
-uname -m   # ожидается aarch64 или arm64
-
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-arm64.tar.gz
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-linux-arm64
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-linux-arm64
-
-# Linux
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install.sh -o install.sh
-sudo bash install.sh
-
-# Keenetic / Entware
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_entware.sh -o install_entware.sh
-sh install_entware.sh
-
-# OpenWrt
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_openwrt.sh -o install_openwrt.sh
-sh install_openwrt.sh
-```
-
-### armv7
-
-```bash
-uname -m   # ожидается armv7l, armv7 или armhf
-
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-armv7.tar.gz
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-linux-armv7
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-linux-armv7
-
-# Linux
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install.sh -o install.sh
-sudo bash install.sh
-
-# Entware
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_entware.sh -o install_entware.sh
-sh install_entware.sh
-
-# OpenWrt
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_openwrt.sh -o install_openwrt.sh
-sh install_openwrt.sh
-```
-
-### mips (big-endian)
-
-```sh
-uname -m   # часто просто mips
-dd if=/bin/busybox bs=1 skip=5 count=1 2>/dev/null | od -An -tx1
-# для этой архитектуры ожидается 02
-
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-mips.tar.gz
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-linux-mips
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-linux-mips
-
-# Entware
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_entware.sh -o install_entware.sh
-sh install_entware.sh
-
-# OpenWrt
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_openwrt.sh -o install_openwrt.sh
-sh install_openwrt.sh
-```
-
-### mipsle (little-endian)
-
-```sh
-uname -m   # mipsel / mipsle, на Keenetic Hopper часто просто mips
-dd if=/bin/busybox bs=1 skip=5 count=1 2>/dev/null | od -An -tx1
-# для этой архитектуры ожидается 01
-
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-mipsle.tar.gz
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-panel-linux-mipsle
-curl -fsSL -O https://github.com/sadus174/xray-panel/releases/latest/download/xray-linux-mipsle
-
-# Entware (Keenetic Hopper KN-3810 и аналоги)
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_entware.sh -o install_entware.sh
-sh install_entware.sh
-
-# OpenWrt
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/install_openwrt.sh -o install_openwrt.sh
-sh install_openwrt.sh
-```
-
-Если после старой установки на little-endian MIPS в логе `ELF: not found` или `syntax error: unexpected "("`, был скачан big-endian `mips`. Переустановите актуальным установщиком — он выберет `mipsle`.
-
-## Проверка версии
-
-```bash
-curl -fsSL https://github.com/sadus174/xray-panel/releases/latest/download/version.json
-```
+Номер последней версии — в [`version.json`](https://github.com/sadus174/xray-panel/releases/latest/download/version.json), подробности настройки — в [полном мануале](https://github.com/sadus174/xray-panel/releases/latest/download/README.md).
